@@ -17,7 +17,7 @@ from pathlib import Path
 from .coverage import covered_regions
 from .target import Outcome, compile_fixture
 
-ROOT = Path(__file__).resolve().parents[2]
+ROOT = Path.cwd()
 CONFIG = tomllib.loads((ROOT / "configs" / "toolchain.toml").read_text())
 TINYCC = CONFIG["tinycc"]
 BUILD_ROOT = ROOT / ".build" / "tinycc"
@@ -49,23 +49,44 @@ def llvm_tools():
     return paths
 
 
-def revision_at(path):
+def source_at(path):
     root = checked(["git", "-C", str(path), "rev-parse", "--show-toplevel"])
     if Path(root).resolve() != path.resolve():
         raise RuntimeError(f"{path} is not the root of a Git checkout.")
-    return checked(["git", "-C", str(path), "rev-parse", "HEAD"])
+    revision, source_tree = checked(
+        ["git", "-C", str(path), "rev-parse", "HEAD", "HEAD^{tree}"]
+    ).splitlines()
+    return {
+        "revision": revision,
+        "source_tree": source_tree,
+        "origin": checked(["git", "-C", str(path), "remote", "get-url", "origin"]),
+        "clean": not checked(
+            ["git", "-C", str(path), "status", "--porcelain", "--untracked-files=all"]
+        ),
+    }
+
+
+def verify_source(path):
+    source = source_at(path)
+    for field, expected in (
+        ("revision", TINYCC["revision"]),
+        ("source_tree", TINYCC["source_tree"]),
+        ("origin", TINYCC["source"]),
+    ):
+        if source[field] != expected:
+            raise RuntimeError(
+                f"{path} has unexpected {field} {source[field]}. Expected {expected}."
+            )
+    if not source["clean"]:
+        raise RuntimeError(f"{path} contains local changes.")
+    return source
 
 
 def fetch_tinycc():
     if SOURCE.is_symlink():
         raise RuntimeError(f"{SOURCE} is a symlink. Use a checkout at this path.")
     if SOURCE.exists():
-        if revision_at(SOURCE) != TINYCC["revision"]:
-            raise RuntimeError(f"{SOURCE} exists with a different revision.")
-        origin = checked(["git", "-C", str(SOURCE), "remote", "get-url", "origin"])
-        if origin != TINYCC["source"]:
-            raise RuntimeError(f"{SOURCE} has an unexpected Git origin: {origin}")
-        return
+        return verify_source(SOURCE)
 
     SOURCE.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix="tinycc-fetch-", dir=SOURCE.parent) as temporary:
@@ -74,9 +95,28 @@ def fetch_tinycc():
         checked(["git", "remote", "add", "origin", TINYCC["source"]], cwd=tree)
         checked(["git", "fetch", "--depth=1", "origin", TINYCC["revision"]], cwd=tree)
         checked(["git", "checkout", "--quiet", "--detach", "FETCH_HEAD"], cwd=tree)
-        if revision_at(tree) != TINYCC["revision"]:
-            raise RuntimeError("TinyCC checkout differs from the pinned commit.")
+        source = verify_source(tree)
         tree.rename(SOURCE)
+        return source
+
+
+def prepare_build(build, configure, clang, env):
+    # The upstream shell and c2str write configuration files themselves.
+    # Isolate those probes. Make compiles and links the compiler in build.
+    predefs_compile = [clang, "-DC2STR", str(SOURCE / "conftest.c"), "-o", "c2str"]
+    predefs_generate = ["./c2str", str(SOURCE / "include" / "tccdefs.h"), "tccdefs_.h"]
+    with tempfile.TemporaryDirectory(prefix="linucb-tinycc-config-") as directory:
+        staged = Path(directory)
+        output = checked(configure, cwd=staged, env=env)
+        (build / "configure.log").write_text(output + "\n")
+        checked(predefs_compile, cwd=staged, env=env)
+        checked(predefs_generate, cwd=staged, env=env)
+        for name in ("config.mak", "config.h", "config.texi", "tccdefs_.h"):
+            destination = build / name
+            if destination.is_symlink():
+                raise RuntimeError(f"Will not overwrite a symlink at {destination}.")
+            destination.write_bytes((staged / name).read_bytes())
+    return [predefs_compile, predefs_generate]
 
 
 def build_tinycc(mode):
@@ -86,9 +126,7 @@ def build_tinycc(mode):
         raise RuntimeError(f"TinyCC build requires {expected}, detected {actual}.")
     if not (SOURCE / "configure").is_file():
         raise FileNotFoundError("Pinned TinyCC source is missing. Run fetch-tinycc first.")
-    fetch_tinycc()
-    if checked(["git", "-C", str(SOURCE), "status", "--porcelain", "--untracked-files=all"]):
-        raise RuntimeError(f"{SOURCE} contains local changes.")
+    source = fetch_tinycc()
     tools = llvm_tools()
     sdk = checked(["xcrun", "--show-sdk-path"])
     flags = CONFIG["build"][mode]
@@ -108,22 +146,34 @@ def build_tinycc(mode):
         f"--extra-cflags={' '.join(flags['cflags'])}",
         f"--extra-ldflags={' '.join(flags['ldflags'])}",
     ]
-    make = ["make", "-B", *TINYCC["make_targets"]]
-    checked(configure, cwd=build, env=env)
-    checked(make, cwd=build, env=env)
+    make = [
+        "make",
+        "-B",
+        "-o",
+        "tccdefs_.h",
+        "-f",
+        str(SOURCE / "Makefile"),
+        "GITHASH=no",
+        *TINYCC["make_targets"],
+    ]
+    predefs = prepare_build(build, configure, tools["clang"], env)
+    (build / "make.log").write_text(checked(make, cwd=build, env=env) + "\n")
     binary = build / "tcc"
     with binary.open("rb") as artifact:
         digest = hashlib.file_digest(artifact, "sha256").hexdigest()
     manifest.write_text(
         json.dumps(
             {
-                "revision": TINYCC["revision"],
+                **source,
                 "target": TINYCC["target"],
                 "sha256": digest,
                 "sdk": sdk,
                 "version": checked([str(binary), "-v"], cwd=build),
                 "configure": configure,
+                "predefs": predefs,
                 "make": make,
+                "build_directory": str(build.relative_to(ROOT)),
+                "binary": str(binary.relative_to(ROOT)),
                 "clang_version": checked([tools["clang"], "--version"]),
             },
             indent=2,
@@ -142,7 +192,11 @@ def build_binary(mode):
     entry = json.loads(manifest.read_text())
     with binary.open("rb") as artifact:
         digest = hashlib.file_digest(artifact, "sha256").hexdigest()
-    if entry["revision"] != TINYCC["revision"] or entry["sha256"] != digest:
+    if (
+        entry["revision"] != TINYCC["revision"]
+        or entry.get("source_tree") != TINYCC["source_tree"]
+        or entry["sha256"] != digest
+    ):
         raise RuntimeError(f"TinyCC {mode} build does not match its recorded revision or hash.")
     return binary
 
@@ -189,6 +243,46 @@ def toy_coverage_smoke():
         "regions": {"A": len(a_regions), "B": len(b_regions)},
         "unique_regions": {"A": len(a_regions - b_regions), "B": len(b_regions - a_regions)},
     }
+
+
+def toy_edge_smoke():
+    clang = llvm_tools()["clang"]
+    sdk = checked(["xcrun", "--show-sdk-path"])
+    source = ROOT / "targets" / "toy"
+    build = ROOT / ".build" / "toy-edge"
+    build.mkdir(parents=True, exist_ok=True)
+    binary = build / "branches"
+    instrumented = build / "branches.o"
+    flags = ["-O0", "-fsanitize-coverage=edge,trace-pc-guard,no-prune"]
+    compiler = [clang, "-isysroot", sdk]
+    checked([*compiler, *flags, "-c", str(source / "branches.c"), "-o", str(instrumented)])
+    checked([*compiler, str(instrumented), str(source / "edge_map.c"), "-o", str(binary)])
+
+    edge_sets = {}
+    with tempfile.TemporaryDirectory(prefix="linucb-toy-edge-") as temporary:
+        directory = Path(temporary)
+        for sample, branch in (("A", "A branch"), ("B", "other branch"), ("A-repeat", "A branch")):
+            path = directory / f"{sample}.map"
+            output = checked(
+                [str(binary)],
+                cwd=directory,
+                input=sample[0],
+                env={**os.environ, "LINUCB_EDGE_MAP": str(path)},
+            )
+            bitmap = path.read_bytes()
+            if output != branch or not bitmap or set(bitmap) - {0, 1}:
+                raise RuntimeError(f"Unexpected branch output or edge map for {sample}.")
+            edge_sets[sample] = {index for index, bit in enumerate(bitmap) if bit}
+            if sample == "A":
+                map_size = len(bitmap)
+            elif len(bitmap) != map_size:
+                raise RuntimeError(f"Unexpected edge map length for {sample}.")
+
+    a, b = edge_sets["A"], edge_sets["B"]
+    unique = {"A": len(a - b), "B": len(b - a)}
+    if unique != {"A": 1, "B": 1} or not a & b or edge_sets["A-repeat"] != a:
+        raise RuntimeError("Expected a shared path, one edge per branch, and a repeatable map.")
+    return {"map_size": map_size, "edges": {"A": sorted(a), "B": sorted(b)}, "unique_edges": unique}
 
 
 def tinycc_smoke(mode):
@@ -299,7 +393,7 @@ def environment_report():
             if package["name"].startswith("libafl")
         },
         "target_configuration": CONFIG,
-        "tinycc_source_at_pin": (SOURCE.exists() and revision_at(SOURCE) == TINYCC["revision"]),
+        "tinycc_source": verify_source(SOURCE) if SOURCE.exists() else None,
         "tinycc_builds": {mode: build_report(mode) for mode in CONFIG["build"]},
     }
 
@@ -309,6 +403,7 @@ def main():
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser("fetch-tinycc")
     commands.add_parser("smoke-toy")
+    commands.add_parser("smoke-toy-edges")
     report = commands.add_parser("environment")
     report.add_argument("--output", type=Path)
     for name in ("build-tinycc", "smoke-tinycc"):
@@ -324,6 +419,8 @@ def main():
                 print(build_tinycc(args.mode))
             case "smoke-toy":
                 print(json.dumps(toy_coverage_smoke(), indent=2))
+            case "smoke-toy-edges":
+                print(json.dumps(toy_edge_smoke(), indent=2))
             case "smoke-tinycc":
                 print(json.dumps(tinycc_smoke(args.mode), indent=2))
             case "environment":

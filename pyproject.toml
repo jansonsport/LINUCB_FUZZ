@@ -12,10 +12,16 @@ dev = ["pytest", "pytest-cov", "pytest-timeout", "ruff"]
 requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.uv]
+cache-dir = ".cache/uv"
+cache-keys = [{ file = "pyproject.toml" }, { file = "src/**/*.py" }]
+
 [tool.pytest.ini_options]
 minversion = "8.0"
 testpaths = ["tests"]
-pythonpath = ["src"]
 addopts = "-ra --strict-config --strict-markers"
 timeout = 30
 markers = ["integration: runs a real local compiler or coverage toolchain"]

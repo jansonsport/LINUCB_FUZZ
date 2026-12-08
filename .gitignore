@@ -1,6 +1,7 @@
 .venv/
 .cache/
 .build/
+/build/
 target/
 vendor/
 __pycache__/

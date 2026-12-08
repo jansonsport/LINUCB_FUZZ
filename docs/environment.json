@@ -38,12 +38,13 @@
   },
   "target_configuration": {
     "tinycc": {
-      "source": "https://repo.or.cz/tinycc.git",
+      "source": "https://github.com/TinyCC/tinycc.git",
       "revision": "f830a1697e159056b75de40a60464bc43ee670a3",
+      "source_tree": "a45fd3e11d5c0cf1dd3ad79088b6a6d39c1b3b76",
       "system": "Darwin",
       "architecture": "arm64",
       "target": "arm64-osx",
-      "object_format": "Mach-O arm64 relocatable",
+      "object_format": "ELF64 little-endian AArch64 relocatable",
       "invocation": [
         "-c",
         "input.c",
@@ -97,10 +98,156 @@
       }
     }
   },
-  "tinycc_source_at_pin": false,
+  "tinycc_source": {
+    "revision": "f830a1697e159056b75de40a60464bc43ee670a3",
+    "source_tree": "a45fd3e11d5c0cf1dd3ad79088b6a6d39c1b3b76",
+    "origin": "https://github.com/TinyCC/tinycc.git",
+    "clean": true
+  },
   "tinycc_builds": {
-    "plain": null,
-    "coverage": null,
-    "sanitizer": null
+    "plain": {
+      "revision": "f830a1697e159056b75de40a60464bc43ee670a3",
+      "source_tree": "a45fd3e11d5c0cf1dd3ad79088b6a6d39c1b3b76",
+      "origin": "https://github.com/TinyCC/tinycc.git",
+      "clean": true,
+      "target": "arm64-osx",
+      "sha256": "38b4abbef4bb055e9c85101add2eb69c72bb79e2fa31e207449f03d50a2d5df8",
+      "sdk": "/Library/Developer/CommandLineTools/SDKs/MacOSX.sdk",
+      "version": "tcc version 0.9.28rc (AArch64 Darwin)",
+      "configure": [
+        "sh",
+        "/Users/jsisthejbest/Desktop/dissertation/LINUCB/vendor/tinycc/configure",
+        "--cc=/Library/Developer/CommandLineTools/usr/bin/clang",
+        "--tccdir=/Users/jsisthejbest/Desktop/dissertation/LINUCB/vendor/tinycc",
+        "--cpu=arm64",
+        "--enable-static",
+        "--config-new_macho=yes",
+        "--extra-cflags=-O1 -g",
+        "--extra-ldflags="
+      ],
+      "predefs": [
+        [
+          "/Library/Developer/CommandLineTools/usr/bin/clang",
+          "-DC2STR",
+          "/Users/jsisthejbest/Desktop/dissertation/LINUCB/vendor/tinycc/conftest.c",
+          "-o",
+          "c2str"
+        ],
+        [
+          "./c2str",
+          "/Users/jsisthejbest/Desktop/dissertation/LINUCB/vendor/tinycc/include/tccdefs.h",
+          "tccdefs_.h"
+        ]
+      ],
+      "make": [
+        "make",
+        "-B",
+        "-o",
+        "tccdefs_.h",
+        "-f",
+        "/Users/jsisthejbest/Desktop/dissertation/LINUCB/vendor/tinycc/Makefile",
+        "GITHASH=no",
+        "tcc"
+      ],
+      "build_directory": ".build/tinycc/plain",
+      "binary": ".build/tinycc/plain/tcc",
+      "clang_version": "Apple clang version 17.0.0 (clang-1700.4.4.1)\nTarget: arm64-apple-darwin25.1.0\nThread model: posix\nInstalledDir: /Library/Developer/CommandLineTools/usr/bin"
+    },
+    "coverage": {
+      "revision": "f830a1697e159056b75de40a60464bc43ee670a3",
+      "source_tree": "a45fd3e11d5c0cf1dd3ad79088b6a6d39c1b3b76",
+      "origin": "https://github.com/TinyCC/tinycc.git",
+      "clean": true,
+      "target": "arm64-osx",
+      "sha256": "26489db806bf7f70191373776eeb696e9d2842c9ca7712013e5898e9cb7a9b91",
+      "sdk": "/Library/Developer/CommandLineTools/SDKs/MacOSX.sdk",
+      "version": "tcc version 0.9.28rc (AArch64 Darwin)",
+      "configure": [
+        "sh",
+        "/Users/jsisthejbest/Desktop/dissertation/LINUCB/vendor/tinycc/configure",
+        "--cc=/Library/Developer/CommandLineTools/usr/bin/clang",
+        "--tccdir=/Users/jsisthejbest/Desktop/dissertation/LINUCB/vendor/tinycc",
+        "--cpu=arm64",
+        "--enable-static",
+        "--config-new_macho=yes",
+        "--extra-cflags=-O1 -g -fprofile-instr-generate -fcoverage-mapping",
+        "--extra-ldflags=-fprofile-instr-generate"
+      ],
+      "predefs": [
+        [
+          "/Library/Developer/CommandLineTools/usr/bin/clang",
+          "-DC2STR",
+          "/Users/jsisthejbest/Desktop/dissertation/LINUCB/vendor/tinycc/conftest.c",
+          "-o",
+          "c2str"
+        ],
+        [
+          "./c2str",
+          "/Users/jsisthejbest/Desktop/dissertation/LINUCB/vendor/tinycc/include/tccdefs.h",
+          "tccdefs_.h"
+        ]
+      ],
+      "make": [
+        "make",
+        "-B",
+        "-o",
+        "tccdefs_.h",
+        "-f",
+        "/Users/jsisthejbest/Desktop/dissertation/LINUCB/vendor/tinycc/Makefile",
+        "GITHASH=no",
+        "tcc"
+      ],
+      "build_directory": ".build/tinycc/coverage",
+      "binary": ".build/tinycc/coverage/tcc",
+      "clang_version": "Apple clang version 17.0.0 (clang-1700.4.4.1)\nTarget: arm64-apple-darwin25.1.0\nThread model: posix\nInstalledDir: /Library/Developer/CommandLineTools/usr/bin"
+    },
+    "sanitizer": {
+      "revision": "f830a1697e159056b75de40a60464bc43ee670a3",
+      "source_tree": "a45fd3e11d5c0cf1dd3ad79088b6a6d39c1b3b76",
+      "origin": "https://github.com/TinyCC/tinycc.git",
+      "clean": true,
+      "target": "arm64-osx",
+      "sha256": "a8b54d08d7768e1bf9c90c3317b923dc7c4f3d906732a484d60a8465a1cf1635",
+      "sdk": "/Library/Developer/CommandLineTools/SDKs/MacOSX.sdk",
+      "version": "tcc version 0.9.28rc (AArch64 Darwin)",
+      "configure": [
+        "sh",
+        "/Users/jsisthejbest/Desktop/dissertation/LINUCB/vendor/tinycc/configure",
+        "--cc=/Library/Developer/CommandLineTools/usr/bin/clang",
+        "--tccdir=/Users/jsisthejbest/Desktop/dissertation/LINUCB/vendor/tinycc",
+        "--cpu=arm64",
+        "--enable-static",
+        "--config-new_macho=yes",
+        "--extra-cflags=-O1 -g -fsanitize=address,undefined -fno-omit-frame-pointer -fno-sanitize-recover=all",
+        "--extra-ldflags=-fsanitize=address,undefined"
+      ],
+      "predefs": [
+        [
+          "/Library/Developer/CommandLineTools/usr/bin/clang",
+          "-DC2STR",
+          "/Users/jsisthejbest/Desktop/dissertation/LINUCB/vendor/tinycc/conftest.c",
+          "-o",
+          "c2str"
+        ],
+        [
+          "./c2str",
+          "/Users/jsisthejbest/Desktop/dissertation/LINUCB/vendor/tinycc/include/tccdefs.h",
+          "tccdefs_.h"
+        ]
+      ],
+      "make": [
+        "make",
+        "-B",
+        "-o",
+        "tccdefs_.h",
+        "-f",
+        "/Users/jsisthejbest/Desktop/dissertation/LINUCB/vendor/tinycc/Makefile",
+        "GITHASH=no",
+        "tcc"
+      ],
+      "build_directory": ".build/tinycc/sanitizer",
+      "binary": ".build/tinycc/sanitizer/tcc",
+      "clang_version": "Apple clang version 17.0.0 (clang-1700.4.4.1)\nTarget: arm64-apple-darwin25.1.0\nThread model: posix\nInstalledDir: /Library/Developer/CommandLineTools/usr/bin"
+    }
   }
 }

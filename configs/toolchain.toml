@@ -6,6 +6,7 @@
 source = "https://github.com/TinyCC/tinycc.git"
 
 revision = "f830a1697e159056b75de40a60464bc43ee670a3"
+source_tree = "a45fd3e11d5c0cf1dd3ad79088b6a6d39c1b3b76"
 system = "Darwin"
 architecture = "arm64"
 target = "arm64-osx"
