@@ -4,10 +4,15 @@
 target/
 vendor/
 __pycache__/
+*.py[cod]
 *.egg-info/
 .pytest_cache/
 .ruff_cache/
 .coverage
+.coverage.*
+coverage.xml
+coverage.json
+coverage.lcov
 htmlcov/
 *.o
 *.profraw

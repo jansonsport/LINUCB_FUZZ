@@ -50,10 +50,15 @@ def llvm_tools():
 
 
 def revision_at(path):
+    root = checked(["git", "-C", str(path), "rev-parse", "--show-toplevel"])
+    if Path(root).resolve() != path.resolve():
+        raise RuntimeError(f"{path} is not the root of a Git checkout.")
     return checked(["git", "-C", str(path), "rev-parse", "HEAD"])
 
 
 def fetch_tinycc():
+    if SOURCE.is_symlink():
+        raise RuntimeError(f"{SOURCE} is a symlink. Use a checkout at this path.")
     if SOURCE.exists():
         if revision_at(SOURCE) != TINYCC["revision"]:
             raise RuntimeError(f"{SOURCE} exists with a different revision.")

@@ -11,7 +11,7 @@
 | Build and verification | `src/agentic_fuzzing/bootstrap.py` provides the upstream fetch, three local build modes, smoke checks, and environment reporting. `target.py` runs fixed compiler fixtures. `coverage.py` reads LLVM profiles. `configs/toolchain.toml` records the TinyCC revision, architecture, timeout, and flags. |
 | Fixtures and tests | `targets/toy/branches.c` tests LLVM instrumentation. `corpus/tinycc/` contains five self-contained C cases covering numeric expressions, declarations and types, loops and branches, arrays and pointers, and small functions. `tests/fixtures/rejected.c` is the deliberately malformed case. Tests live in `tests/unit/` and `tests/integration/`. |
 | Pilot configuration | `configs/actions.toml` contains a provisional action list, uniform-random baseline, batch size, and candidate reward. It is a configuration format for future implementation. |
-| Generated files | `.gitignore` excludes build directories, vendor source, virtual environments, caches, and generated output. No Git metadata is present at the workspace root. |
+| Generated files | `.gitignore` excludes the local TinyCC checkout, build output, virtual environments, caches, and generated coverage files. The project tracks its own source, fixtures, corpus, tests, configuration, documentation, and lockfiles. |
 
 ## Verification
 
@@ -59,17 +59,35 @@ PYTHONPATH=src .venv/bin/python -m agentic_fuzzing.bootstrap environment --outpu
 
 The CLI examples set `PYTHONPATH` explicitly. A direct call through the inspected virtual environment failed to resolve the editable package during verification, although its metadata was present. Ruff's format check can be replaced with `uv run --locked --no-sync ruff format .` to apply formatting. The lockfiles record exact transitive versions.
 
-Run the TinyCC checks from a terminal with access to the upstream repository.
+## Download and build TinyCC after cloning
+
+From the clone root, first run `uv sync --locked --group analysis` to prepare
+the Python environment. The initial dependency sync and TinyCC download require
+network access. Building requires the documented native macOS arm64 toolchain,
+including Git, Apple Command Line Tools with Clang/LLVM 17.0.0 and the macOS SDK,
+and Make.
 
 ```sh
 export PYTHONPATH=src
-.venv/bin/python -m agentic_fuzzing.bootstrap fetch-tinycc
-for mode in plain coverage sanitizer; do
-    .venv/bin/python -m agentic_fuzzing.bootstrap build-tinycc "$mode" || break
-    .venv/bin/python -m agentic_fuzzing.bootstrap smoke-tinycc "$mode" || break
-done
-.venv/bin/python -m pytest -m integration -ra
+.venv/bin/python -m agentic_fuzzing.bootstrap fetch-tinycc &&
+    .venv/bin/python -m agentic_fuzzing.bootstrap build-tinycc plain &&
+    .venv/bin/python -m agentic_fuzzing.bootstrap smoke-tinycc plain
 ```
+
+Use `coverage` or `sanitizer` in place of `plain` in both commands to build and
+check those variants.
+
+The bootstrap fetches the exact revision from `configs/toolchain.toml` into
+`vendor/tinycc/` and checks out a detached HEAD. A rerun reuses an existing
+checkout with the expected origin and revision. It stops if either differs.
+The build requires a clean checkout and refreshes build products and the manifest
+under `.build/tinycc/<mode>/`. Keep the checkout and compiled binaries local.
+
+Preserve future TinyCC changes as tracked patch files outside `vendor/`, with
+their base revision and application order recorded, or in a deliberately
+managed fork pinned to an exact commit. If patches are adopted, document how
+the build applies them reproducibly. The current bootstrap builds the unmodified
+upstream checkout.
 
 ## Planned research work
 
