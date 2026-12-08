@@ -1,0 +1,30 @@
+[tinycc]
+source = "https://repo.or.cz/tinycc.git"
+revision = "f830a1697e159056b75de40a60464bc43ee670a3"
+system = "Darwin"
+architecture = "arm64"
+target = "arm64-osx"
+object_format = "Mach-O arm64 relocatable"
+invocation = ["-c", "input.c", "-o", "output.o"]
+timeout_seconds = 5
+configure_flags = ["--cpu=arm64", "--enable-static", "--config-new_macho=yes"]
+make_targets = ["tcc"]
+
+[llvm]
+distribution = "Apple Command Line Tools"
+version = "17.0.0"
+
+[build.plain]
+cflags = ["-O1", "-g"]
+ldflags = []
+
+[build.coverage]
+cflags = ["-O1", "-g", "-fprofile-instr-generate", "-fcoverage-mapping"]
+ldflags = ["-fprofile-instr-generate"]
+
+[build.sanitizer]
+cflags = [
+    "-O1", "-g", "-fsanitize=address,undefined",
+    "-fno-omit-frame-pointer", "-fno-sanitize-recover=all",
+]
+ldflags = ["-fsanitize=address,undefined"]

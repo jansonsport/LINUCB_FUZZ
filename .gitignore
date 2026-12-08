@@ -1,0 +1,16 @@
+.venv/
+.cache/
+.build/
+target/
+vendor/
+__pycache__/
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+*.o
+*.profraw
+*.profdata
+/results/*
+!/results/.gitkeep

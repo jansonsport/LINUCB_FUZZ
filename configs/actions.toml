@@ -1,0 +1,28 @@
+# Provisional action catalogue for the pilot.
+
+[decision]
+policy = "uniform_random"
+batch_size = 1
+
+[reward]
+metric = "new_target_coverage"
+
+[[actions]]
+id = "bit_flip"
+libafl = ["BitFlipMutator"]
+
+[[actions]]
+id = "byte_arithmetic"
+libafl = ["ByteAddMutator", "WordAddMutator", "DwordAddMutator", "QwordAddMutator"]
+
+[[actions]]
+id = "dictionary"
+libafl = ["TokenInsert", "TokenReplace"]
+
+[[actions]]
+id = "splicing"
+libafl = ["SpliceMutator"]
+
+[[actions]]
+id = "numeric_literal"
+implementation = "custom"

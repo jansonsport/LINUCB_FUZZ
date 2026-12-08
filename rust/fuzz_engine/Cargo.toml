@@ -1,0 +1,10 @@
+[package]
+name = "fuzz-engine"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.100.0"
+publish = false
+
+[dependencies]
+libafl = { version = "=0.16.1", default-features = false, features = ["std"] }
+libafl_bolts = { version = "=0.16.1", default-features = false, features = ["std"] }
