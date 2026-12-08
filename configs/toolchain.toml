@@ -1,10 +1,15 @@
 [tinycc]
-source = "https://repo.or.cz/tinycc.git"
+# Official upstream — currently blocked in the UK:
+# source = "https://repo.or.cz/tinycc.git"
+
+# Verified GitHub mirror:
+source = "https://github.com/TinyCC/tinycc.git"
+
 revision = "f830a1697e159056b75de40a60464bc43ee670a3"
 system = "Darwin"
 architecture = "arm64"
 target = "arm64-osx"
-object_format = "Mach-O arm64 relocatable"
+object_format = "ELF64 little-endian AArch64 relocatable"
 invocation = ["-c", "input.c", "-o", "output.o"]
 timeout_seconds = 5
 configure_flags = ["--cpu=arm64", "--enable-static", "--config-new_macho=yes"]

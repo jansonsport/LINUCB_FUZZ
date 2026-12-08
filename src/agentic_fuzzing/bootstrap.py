@@ -211,12 +211,15 @@ def tinycc_smoke(mode):
                 f"{result.detail}\n{result.stdout}{result.stderr}"
             )
         if expected == Outcome.ACCEPTED:
-            # Mach-O 64-bit magic, CPU_TYPE_ARM64, and MH_OBJECT.
+            # TinyCC writes ELF objects for -c, including on Darwin.
             header = result.object_header
-            if len(header) < 32 or struct.unpack_from("<4I", header)[:2] != (0xFEEDFACF, 0x100000C):
-                raise RuntimeError(f"{fixture.name}: expected a Mach-O arm64 object.")
-            if struct.unpack_from("<I", header, 12)[0] != 1:
-                raise RuntimeError(f"{fixture.name}: expected a relocatable Mach-O object.")
+            # ELF magic, 64-bit class, little-endian data, then ET_REL and EM_AARCH64.
+            if (
+                len(header) < 32
+                or header[:6] != b"\x7fELF\x02\x01"
+                or struct.unpack_from("<HH", header, 16) != (1, 183)
+            ):
+                raise RuntimeError(f"{fixture.name}: expected {TINYCC['object_format']}.")
         row = {"outcome": result.outcome, "returncode": result.returncode}
         if expected == Outcome.REJECTED:
             row["diagnostic"] = (result.stdout + result.stderr).strip()

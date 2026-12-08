@@ -1,6 +1,6 @@
 # Dissertation setup report
 
-**Verified on 8 December 2026.** The Python workspace and the minimal Rust/LibAFL example work on native Apple Silicon. The LLVM toy test measured two different execution paths. TinyCC itself is still blocked at source retrieval, so its build, compiler coverage, and sanitizer compatibility are unverified.
+**Verified on 8 December 2026.** The Python workspace and the minimal Rust/LibAFL example work on native Apple Silicon. The pinned TinyCC revision was available from the configured GitHub mirror. Its plain, coverage, and sanitizer builds passed the fixed-fixture smoke checks using a temporary local build directory.
 
 ## Changes on disk
 
@@ -18,15 +18,16 @@
 | Check | Result |
 | --- | --- |
 | Python dependency resolution | `uv lock --check --offline` passed. A locked sync dry run with the analysis group checked 27 packages and proposed zero changes. `pip check` found no broken requirements. |
-| Python tests | **12 passed, 3 skipped.** The passing tests include 11 runner tests and the real LLVM toy integration test. The three skipped cases require plain, coverage, and sanitizer TinyCC binaries. |
+| Python tests | **15 passed** with the three TinyCC build variants available. This includes the real LLVM toy integration test and three TinyCC integration cases. |
 | Python test coverage | `pytest-cov` reported **51%** statement coverage across the Python package and **97%** for `target.py`. |
 | Rust | `cargo test --locked --offline` passed one test. The example preserved all **100 bytes** of the C fixture. |
 | Lint and format | Ruff and Rustfmt initially flagged scaffold formatting, plus an unused Python import. Those were fixed and all checks passed on rerun. |
 | Toy LLVM coverage | The first build failed to locate `stdio.h`. Passing the macOS SDK path fixed it. Inputs `A` and `B` each covered **3** source regions, with **1** unique region each. |
 | Sanitizer toolchain | A clean run of the toy C program linked and ran with AddressSanitizer and UndefinedBehaviorSanitizer enabled. |
-| TinyCC fetch and builds | Git exited **128** with `Could not resolve host: repo.or.cz` in the task terminal. All three build commands stopped because the pinned source was missing. The compiler invocation has yet to run against this revision. |
+| TinyCC fetch and builds | The original upstream fetch failed with `Could not resolve host: repo.or.cz`. The local checkout from the GitHub mirror matched the existing pin. All three variants built from that checkout and accepted five valid fixtures. Each rejected the malformed fixture with a normal diagnostic. The configure command timed out under `.build/tinycc/plain/` in the task session, so verification used a temporary build directory. |
+| TinyCC coverage | `expressions.c` and `pointers.c` differed by **717** covered source regions. The rejected fixture also produced a profile with **2,531** covered regions. |
 
-The smoke runner is configured to call `tcc -c input.c -o output.o` in a fresh temporary directory with a five-second timeout. It classifies acceptance, rejection with a source diagnostic, a compiler signal or sanitizer report, timeout, and infrastructure failure. The smoke test checks accepted output for an arm64 relocatable Mach-O header. The fixture workflow ends after object creation and inspection.
+The smoke runner calls `tcc -c input.c -o output.o` in a fresh temporary directory with a five-second timeout. It classifies acceptance, rejection with a source diagnostic, a compiler signal or sanitizer report, timeout, and infrastructure failure. This TinyCC revision emits little-endian ELF64 AArch64 relocatable objects for `-c` on Darwin. The smoke test validates that header, and the fixture workflow ends after object creation and inspection.
 
 LLVM coverage counts executed **source regions** in the instrumented process, identified by source file and start and end coordinates. It considers a region covered when its execution count is positive. The runner collects a profile from rejected inputs when available and records profile errors independently of the compilation outcome. With an instrumented TinyCC binary this would measure compiler execution, including paths taken before rejecting an input. Python statement coverage and code emitted into TinyCC object files are separate measurements. [LLVM source-based coverage documentation](https://clang.llvm.org/docs/SourceBasedCodeCoverage.html)
 
@@ -36,9 +37,9 @@ LLVM coverage counts executed **source regions** in the instrumented process, id
 - Python **3.12.12**, the installed 3.12 patch release. uv **0.13.13**. NumPy **2.5.5**, scikit-learn **1.9.1**, pandas **3.1.2**, and Matplotlib **3.11.2**.
 - pytest **9.2.0**, pytest-cov **7.1.0**, pytest-timeout **2.4.0**, coverage **7.18.0**, and Ruff **0.17.6**.
 - Rust and Cargo **1.100.0**, Rustfmt **1.11.0**, LibAFL and LibAFL Bolts **0.16.1**. The package manifest specifies Rust 1.93.1 as its minimum. The project pins the installed, tested Rust version. [LibAFL 0.16.1](https://docs.rs/crate/libafl/0.16.1)
-- TinyCC is pinned to `f830a1697e159056b75de40a60464bc43ee670a3` from `https://repo.or.cz/tinycc.git`. The configured target is native `arm64-osx`. Verification used the native host toolchains without a container or emulation. [TinyCC upstream](https://repo.or.cz/tinycc.git) · [TinyCC command reference](https://bellard.org/tcc/tcc-doc.html#Command-line-invocation)
+- TinyCC **0.9.28rc** is pinned to `f830a1697e159056b75de40a60464bc43ee670a3`. The configured download uses the GitHub mirror. The compiler reports AArch64 Darwin and the configured target remains native `arm64-osx`. [TinyCC upstream](https://repo.or.cz/tinycc.git) · [GitHub mirror](https://github.com/TinyCC/tinycc)
 
-The [machine-readable environment snapshot](environment.json) records the detected toolchain and every configured build flag. The coverage build adds Clang profile instrumentation and coverage mapping. The separate sanitizer build uses AddressSanitizer and UndefinedBehaviorSanitizer and halts on findings. No TinyCC build manifests or binary hashes exist yet.
+The [machine-readable environment snapshot](environment.json) predates the mirror verification. The environment command below records the current configuration and any build manifests in the project's build directory. The coverage build adds Clang profile instrumentation and coverage mapping. The separate sanitizer build uses AddressSanitizer and UndefinedBehaviorSanitizer and halts on findings.
 
 ## Reproduce the checks
 
@@ -91,7 +92,7 @@ upstream checkout.
 
 ## Planned research work
 
-The smallest next milestone is to fetch the pinned TinyCC commit and run its plain fixture check, then confirm that two accepted C fixtures produce different LLVM region sets and that the rejected fixture still produces a usable profile. A successful run will establish the actual compiler invocation, object format, coverage behavior, and sanitizer build compatibility before policy work starts.
+The next milestone is to rerun the verified builds in the project-local build directory from a terminal that can write there. That will leave the binaries and manifests available for the standard project checks.
 
 Python will own experiment configuration, logging, and policy state. Rust will own LibAFL integration and the execution loop. A future Python worker can stay alive for the whole experiment and exchange versioned JSON Lines messages with Rust over a subprocess pipe. For each decision Rust can send a decision ID, action IDs, seed context, and the pre-decision feature vector. Python returns the chosen action, and Rust later reports the outcome and reward inputs under that decision ID. Configurable execution batches let Rust apply the action for multiple executions per decision. Changing batch size changes both policy decision frequency and communication overhead. The current Rust example exercises the native Rust API.
 
