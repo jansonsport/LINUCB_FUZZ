@@ -1,0 +1,54 @@
+\chapter{Specification}
+\label{chap:specification}
+
+\section{Target and Starting Corpus}
+
+The target is the pinned TinyCC build in compile-to-object mode. The
+exploratory comparison starts from the five existing valid C fixtures,
+which cover constructs including expressions, declarations, control flow,
+pointers and functions. Both policies receive the same files. The regions
+reached by these files form the initial coverage set. The deliberately
+rejected fixture remains a smoke test for the compiler runner.
+
+\section{Policy, Context and Reward}
+
+The initial strategy families are bit flipping, byte arithmetic, dictionary
+mutation and splicing. Both policies have the same available choices and
+make one choice per compiler check. The baseline selects uniformly among
+the available strategies. The proposed LinUCB policy uses a separate
+linear reward model for each strategy \cite{li2010linucb}.
+
+The initial context consists of the selected input's size in bytes and
+the fraction of the run's wall-clock budget that has elapsed. Both are
+observed before the policy makes a choice. The reward is the number of
+source regions observed for the first time in that run. If \(S_{t-1}\)
+is the cumulative set of regions and \(C_t\) is the valid coverage
+observation for check \(t\), then
+\[
+    r_t = \lvert C_t \setminus S_{t-1} \rvert,
+    \qquad
+    S_t = S_{t-1} \cup C_t.
+\]
+With a valid observation, a normal compilation rejection can still
+contribute coverage. Missing coverage is recorded separately from a
+measured zero reward.
+
+The exploration parameter \(\alpha\) will be selected during exploratory
+runs and fixed before the main comparison, which will use fresh run seeds.
+
+\section{Evaluation Protocol}
+
+The exploratory comparison will use 15 minutes per policy. One-off
+setup, such as building TinyCC, takes place before the timer starts.
+Policy decisions, compiler checks and coverage processing required
+during execution count towards the run budget. The exploratory coverage
+curves and run-to-run variability will inform the final budget and
+repeat count.
+
+The main comparison will use matched run pairs. Each pair contains one
+run per policy with the same recorded experiment seed and starting
+conditions. For each pair, subtract the uniform-random policy's final
+coverage from LinUCB's final coverage. The headline result will be the
+median of these paired differences. Individual differences and
+coverage-over-time plots will show the variability and when any
+advantage appeared.

@@ -1,0 +1,64 @@
+\chapter{Literature Review}
+\label{chap:literature-review}
+
+\section{Automated Testing and Coverage}
+
+Cadar et al.\ introduced KLEE as a symbolic execution system for generating
+test inputs \cite{cadar2008klee}. Their evaluation measured executable line
+coverage and used time-limited runs on command-line utilities. KLEE is an
+alternative approach to automated test generation: it reasons about
+execution paths, whereas this project compares two policies for choosing
+how to modify concrete inputs.
+
+The FuzzBench evaluation provides a more direct precedent for the coverage
+measurement. It uses Clang source-based coverage to compare testing tools
+through a common measurement method \cite{metzman2021fuzzbench}. This project
+counts distinct source regions reached in TinyCC's implementation. A region
+is a span of source code. Edge coverage distinguishes control-flow
+transitions, including transitions between parts of the program that have
+already been reached. Source-region coverage is appropriate here because
+the research question concerns the amount of compiler code exercised and
+the existing TinyCC setup has verified that this measurement is available.
+
+\section{Adaptive Mutation Selection}
+
+LinUCB combines an estimate of a choice's expected reward with a term
+representing uncertainty about that estimate \cite{li2010linucb}. This
+allows the policy to learn from previous outcomes while continuing to
+try choices for which it has less evidence.
+
+CMFuzz is the closest prior work. It applies LinUCB to mutation-operator
+selection using features of the seed input \cite{wang2021cmfuzz}. MOpt
+uses particle swarm optimisation to adjust operator-selection probabilities
+\cite{lyu2019mopt}. SIVO applies multi-armed bandits to several testing
+decisions, including mutation strategy and seed-selection criteria
+\cite{nikolic2021sivo}. AFLFast studies another decision in the testing
+process: how much effort to allocate to a selected input
+\cite{bohme2016aflfast}.
+
+The contribution of this project is a controlled evaluation of a lightweight
+LinUCB policy on TinyCC under an equal wall-clock budget. Uniform random
+provides a baseline for assessing the policy as a whole. Establishing the
+specific contribution of contextual information would require a further
+comparison with a learning policy that does not use context.
+
+\section{Compiler Testing and Evaluation Design}
+
+GrayC provides a compiler-specific precedent. Even-Mendoza et al.\ compare
+mutation-based approaches from a shared starting corpus, report how much
+coverage the initial corpus achieves, and plot GCC and LLVM line coverage
+over time \cite{evenmendoza2023grayc}. The TinyCC study follows the same
+principles by giving both policies the same starting fixtures, recording
+their initial coverage, and plotting subsequent coverage growth.
+
+GrayC also discusses how input validity affects which compiler components
+are exercised. A rejected input can still exercise diagnostic code, while
+a valid input can proceed to later stages. Recording compilation outcomes
+alongside coverage will help interpret differences between the policies
+\cite{evenmendoza2023grayc}.
+
+B\"ohme et al.\ distinguish coverage-based evaluation from direct
+measurement of bug discovery and discuss the importance of repeated
+campaigns and adequate runtimes \cite{bohme2022reliability}. The proposed
+comparison therefore reports variation across repeated runs and limits
+its interpretation to coverage on the selected TinyCC setup.

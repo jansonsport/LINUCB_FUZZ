@@ -1,0 +1,51 @@
+\chapter{Design}
+\label{chap:design}
+
+\section{Proposed Architecture}
+
+The prototype has three responsibilities.
+
+\begin{description}
+    \item[Policy and experiment reporting (Python).]
+    Hold the LinUCB or uniform-random policy, record the run configuration
+    and report coverage over time and at the deadline.
+
+    \item[Execution component (Rust and LibAFL).]
+    Provide the same execution component and available strategies to both
+    policies. Pass the current context to the policy and return the
+    outcome of the selected check.
+
+    \item[Target and measurement (TinyCC and LLVM).]
+    Compile the test input to an object file and measure which regions
+    of the compiler itself were exercised.
+\end{description}
+
+The planned feedback exchange begins with the execution component
+providing the context. The policy returns its choice and receives the
+result after the compiler check. Both policies use the same reporting
+path. LinUCB additionally updates its policy state using the observed
+reward.
+
+\section{Validation Plan}
+
+The first correctness check for LinUCB will use a small, hand-calculated
+example with synthetic contexts and known rewards. It will check the
+expected choices and confirm that a reward updates the model for the
+selected strategy. The compiler smoke tests establish that the target
+can be exercised and that source-region observations can be collected.
+The repeated fixed-time comparison will assess the research question.
+
+\section{Current Progress and Feasibility}
+
+The pinned TinyCC build has passed fixed-fixture checks and produced
+source-region coverage observations. The fixed-fixture timing pilot on
+an Apple M3 Mac measured median batch times of 0.118 seconds without
+coverage and 5.990 seconds with coverage, across five successful batches
+per mode. Each batch checked six fixtures. These are end-to-end timings
+that include command startup and smoke validation.
+
+At the observed coverage-enabled rate, 15 minutes corresponds to roughly
+900 fixed-fixture checks. This is a planning estimate based on repeated
+smoke batches. The timing pilot did not measure how coverage grows during
+a policy comparison. The policy integration and the comparative runs
+described above are planned work.

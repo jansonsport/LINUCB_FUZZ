@@ -1,0 +1,46 @@
+\chapter{Requirements}
+\label{chap:requirements}
+
+\section{Functional Requirements}
+
+\begin{description}
+    \item[FR1 --- Compiler execution.]
+    The prototype shall compile C inputs to object files using the pinned
+    TinyCC build and record the outcome of each check.
+
+    \item[FR2 --- Coverage measurement.]
+    The prototype shall record distinct source regions exercised in TinyCC
+    and the cumulative count for each run. It shall distinguish an
+    unavailable coverage observation from a valid observation that reaches
+    no additional regions.
+
+    \item[FR3 --- Policy comparison.]
+    The prototype shall support LinUCB and uniform-random policy selection
+    over a shared set of available strategies.
+
+    \item[FR4 --- Experiment records.]
+    The prototype shall record the policy, run seed, elapsed time, number
+    of checks, compilation outcomes and coverage observations needed to
+    reconstruct the comparison.
+\end{description}
+
+\section{Non-functional Requirements}
+
+\begin{description}
+    \item[NFR1 --- Reproducibility.]
+    Record the TinyCC revision and build configuration, starting corpus,
+    toolchain, policy settings and run seeds.
+
+    \item[NFR2 --- Comparable conditions.]
+    Apply the same target build, initial corpus, measurement method and
+    wall-clock budget to both policies.
+
+    \item[NFR3 --- Execution boundaries.]
+    Run compiler checks locally with a per-check timeout. End each check
+    after compilation and inspection of its outcome.
+
+    \item[NFR4 --- Modularity.]
+    Separate the policy logic from compiler execution and coverage
+    collection so that evaluating a different policy requires no change
+    to the coverage definition.
+\end{description}
